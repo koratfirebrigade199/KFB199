@@ -21,13 +21,11 @@
       --primary: #b91c1c;
       --primary-dark: #7f1d1d;
       --accent: #ef4444;
-      --blue-hydrant: #dc2626;
       --bg-glass: rgba(255, 255, 255, 0.96);
       --text-main: #1e293b;
       --text-muted: #64748b;
       --border: #e2e8f0;
       --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-      /* Fluid Typography ปรับขนาดอัตโนมัติตามอุปกรณ์ */
       font-size: clamp(14px, 1.1vw + 10px, 16px);
     }
 
@@ -114,12 +112,12 @@
       z-index: 1;
     }
 
-    /* Right Control Panel */
+    /* Right Control Panel (รองรับการย่อซ่อนได้ทุกอุปกรณ์) */
     .right-panel {
       position: fixed;
       top: 4.75rem;
       right: 1rem;
-      width: 21rem;
+      width: 21.5rem;
       max-width: calc(100vw - 2rem);
       background: var(--bg-glass);
       backdrop-filter: blur(10px);
@@ -128,7 +126,24 @@
       border: 1px solid var(--border);
       z-index: 900;
       padding: 1rem;
-      transition: transform 0.3s ease;
+      transition: all 0.28s ease;
+    }
+
+    .right-panel.minimized {
+      width: auto;
+      padding: 0.65rem 0.9rem;
+      border-radius: 999px;
+    }
+
+    .right-panel.minimized .panel-header {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      gap: 0.65rem;
+    }
+
+    .right-panel.minimized .panel-body {
+      display: none;
     }
 
     .panel-header {
@@ -138,11 +153,49 @@
       margin-bottom: 0.75rem;
       padding-bottom: 0.5rem;
       border-bottom: 1px solid var(--border);
+      gap: 0.5rem;
+    }
+
+    .panel-header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-width: 0;
     }
 
     .panel-header h2 {
       font-size: 1rem;
       font-weight: 700;
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+
+    .panel-header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .btn-collapse {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 0.95rem;
+      font-weight: 700;
+      line-height: 1;
+      transition: all 0.2s;
+    }
+
+    .btn-collapse:hover {
+      background: #e2e8f0;
       color: var(--primary-dark);
     }
 
@@ -289,24 +342,6 @@
 
     .btn-add:hover {
       background: var(--primary-dark);
-    }
-
-    /* Mobile Panel Toggle Button */
-    .mobile-toggle-panel {
-      display: none;
-      position: fixed;
-      bottom: 1.25rem;
-      right: 1rem;
-      z-index: 950;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 0.75rem 1.1rem;
-      border-radius: 999px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      box-shadow: var(--shadow);
-      cursor: pointer;
     }
 
     /* Modal Edit / Detail */
@@ -485,20 +520,29 @@
 
     /* Responsive Breakpoints */
     @media (max-width: 768px) {
+      .app-header {
+        padding: 0 0.75rem;
+      }
+      .header-title span {
+        display: none;
+      }
+      .btn-header {
+        padding: 0.35rem 0.55rem;
+        font-size: 0.78rem;
+      }
       .right-panel {
         top: auto;
-        bottom: 4.5rem;
+        bottom: 1rem;
         right: 0.75rem;
         left: 0.75rem;
         width: auto;
         max-width: none;
       }
-      .right-panel.collapsed {
-        transform: translateY(130%);
-        pointer-events: none;
-      }
-      .mobile-toggle-panel {
-        display: block;
+      .right-panel.minimized {
+        left: auto;
+        right: 0.75rem;
+        bottom: 1rem;
+        width: auto;
       }
       .form-grid {
         grid-template-columns: 1fr;
@@ -536,59 +580,63 @@
   <!-- Map -->
   <div id="map"></div>
 
-  <!-- Right Control Panel -->
+  <!-- Right Control Panel (ย่อ/ซ่อนได้) -->
   <aside class="right-panel" id="rightPanel">
     <div class="panel-header">
-      <h2>ชั้นข้อมูลสาธารณภัย</h2>
-      <span id="totalVisibleBadge" style="font-size:0.78rem; background:#fee2e2; color:#991b1b; padding:0.15rem 0.5rem; border-radius:999px; font-weight:600;">กำลังโหลด...</span>
-    </div>
-
-    <div class="toggle-btn-group">
-      <!-- 2.1 ถังดับเพลิง -->
-      <div class="layer-card active" id="cardExt" onclick="toggleLayer('ext')">
-        <div class="layer-info">
-          <div class="layer-icon" id="iconPreviewExt"></div>
-          <div class="layer-text">
-            <strong>ถังดับเพลิง</strong>
-            <small id="countExt">0 จุดติดตั้ง</small>
-          </div>
-        </div>
-        <label class="switch" onclick="event.stopPropagation()">
-          <input type="checkbox" id="chkExt" checked onchange="toggleLayer('ext', this.checked)">
-          <span class="slider"></span>
-        </label>
+      <div class="panel-header-left">
+        <h2>ชั้นข้อมูลสาธารณภัย</h2>
       </div>
-
-      <!-- 2.2 ท่อธารประปาดับเพลิง -->
-      <div class="layer-card active" id="cardHyd" onclick="toggleLayer('hyd')">
-        <div class="layer-info">
-          <div class="layer-icon" id="iconPreviewHyd"></div>
-          <div class="layer-text">
-            <strong>ท่อธารประปาดับเพลิง</strong>
-            <small id="countHyd">0 จุดติดตั้ง</small>
-          </div>
-        </div>
-        <label class="switch" onclick="event.stopPropagation()">
-          <input type="checkbox" id="chkHyd" checked onchange="toggleLayer('hyd', this.checked)">
-          <span class="slider"></span>
-        </label>
+      <div class="panel-header-right">
+        <span id="totalVisibleBadge" style="font-size:0.78rem; background:#fee2e2; color:#991b1b; padding:0.15rem 0.5rem; border-radius:999px; font-weight:600; white-space:nowrap;">กำลังโหลด...</span>
+        <button type="button" class="btn-collapse" id="btnTogglePanel" onclick="togglePanelMinimize()" title="ย่อ/ขยายชั้นข้อมูลสาธารณภัย" aria-label="ย่อ/ขยายชั้นข้อมูลสาธารณภัย">
+          −
+        </button>
       </div>
     </div>
 
-    <div class="search-box">
-      <input type="text" id="searchInput" placeholder="🔍 ค้นหารหัสถัง, สถานที่, ผู้รับผิดชอบ..." oninput="renderMarkers()">
-    </div>
+    <div class="panel-body" id="panelBody">
+      <div class="toggle-btn-group">
+        <!-- 2.1 ถังดับเพลิง -->
+        <div class="layer-card active" id="cardExt" onclick="toggleLayer('ext')">
+          <div class="layer-info">
+            <div class="layer-icon" id="iconPreviewExt"></div>
+            <div class="layer-text">
+              <strong>ถังดับเพลิง</strong>
+              <small id="countExt">0 จุดติดตั้ง</small>
+            </div>
+          </div>
+          <label class="switch" onclick="event.stopPropagation()">
+            <input type="checkbox" id="chkExt" checked onchange="toggleLayer('ext', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
 
-    <div class="panel-footer-actions">
-      <button class="btn-sub btn-add" onclick="openAddModal('ext')">+ เพิ่มถังดับเพลิง</button>
-      <button class="btn-sub btn-add" onclick="openAddModal('hyd')">+ เพิ่มหัวดับเพลิง</button>
+        <!-- 2.2 ท่อธารประปาดับเพลิง -->
+        <div class="layer-card active" id="cardHyd" onclick="toggleLayer('hyd')">
+          <div class="layer-info">
+            <div class="layer-icon" id="iconPreviewHyd"></div>
+            <div class="layer-text">
+              <strong>ท่อธารประปาดับเพลิง</strong>
+              <small id="countHyd">0 จุดติดตั้ง</small>
+            </div>
+          </div>
+          <label class="switch" onclick="event.stopPropagation()">
+            <input type="checkbox" id="chkHyd" checked onchange="toggleLayer('hyd', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="🔍 ค้นหารหัสถัง, สถานที่, ผู้รับผิดชอบ..." oninput="renderMarkers()">
+      </div>
+
+      <div class="panel-footer-actions">
+        <button class="btn-sub btn-add" onclick="openAddModal('ext')">+ เพิ่มถังดับเพลิง</button>
+        <button class="btn-sub btn-add" onclick="openAddModal('hyd')">+ เพิ่มหัวดับเพลิง</button>
+      </div>
     </div>
   </aside>
-
-  <!-- Mobile Toggle Button -->
-  <button class="mobile-toggle-panel" onclick="document.getElementById('rightPanel').classList.toggle('collapsed')">
-    ☰ เมนูชั้นข้อมูล
-  </button>
 
   <!-- Edit / Add Modal -->
   <div class="modal-backdrop" id="editModal">
@@ -619,7 +667,6 @@
   <script src="data.js"></script>
 
   <script>
-    // SVG Icons (รูปถังดับเพลิงสีแดง และ Fire Hydrant สีแดง)
     const SVG_EXTINGUISHER = `
       <svg width="28" height="28" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
         <circle cx="18" cy="18" r="16" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
@@ -643,6 +690,31 @@
     document.getElementById('iconPreviewExt').innerHTML = SVG_EXTINGUISHER;
     document.getElementById('iconPreviewHyd').innerHTML = SVG_HYDRANT;
 
+    // ฟังก์ชันย่อ/ขยายกล่อง "ชั้นข้อมูลสาธารณภัย"
+    const PANEL_MIN_KEY = 'korat_panel_minimized_v1';
+
+    function setPanelMinimized(minimized, save = true) {
+      const panel = document.getElementById('rightPanel');
+      const btn = document.getElementById('btnTogglePanel');
+      if (minimized) {
+        panel.classList.add('minimized');
+        btn.textContent = '+';
+        btn.title = 'ขยายชั้นข้อมูลสาธารณภัย';
+      } else {
+        panel.classList.remove('minimized');
+        btn.textContent = '−';
+        btn.title = 'ย่อชั้นข้อมูลสาธารณภัย';
+      }
+      if (save) {
+        localStorage.setItem(PANEL_MIN_KEY, minimized ? '1' : '0');
+      }
+    }
+
+    function togglePanelMinimize() {
+      const isMin = document.getElementById('rightPanel').classList.contains('minimized');
+      setPanelMinimized(!isMin, true);
+    }
+
     // Initialize Map Centered at Nakhon Ratchasima Municipality
     const map = L.map('map', {
       center: [14.9750, 102.0980],
@@ -652,7 +724,6 @@
 
     L.control.zoom({ position: 'topleft' }).addTo(map);
 
-    // Base Map Layers
     const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; OpenStreetMap'
@@ -668,7 +739,6 @@
       "ภาพถ่ายดาวเทียม": satelliteLayer
     }, null, { position: 'topleft' }).addTo(map);
 
-    // Custom Leaflet Icons
     const extIcon = L.divIcon({
       html: `<div class="custom-svg-marker">${SVG_EXTINGUISHER}</div>`,
       className: '',
@@ -683,13 +753,11 @@
       iconAnchor: [14, 14]
     });
 
-    // Layer Groups (ใช้ Cluster เพื่อความลื่นไหลเมื่อมีจุดจำนวนมาก)
     const extCluster = L.markerClusterGroup({ maxClusterRadius: 35, disableClusteringAtZoom: 16 });
     const hydCluster = L.markerClusterGroup({ maxClusterRadius: 35, disableClusteringAtZoom: 16 });
     map.addLayer(extCluster);
     map.addLayer(hydCluster);
 
-    // State Management with LocalStorage
     const STORAGE_KEY_EXT = 'korat_disaster_ext_v1';
     const STORAGE_KEY_HYD = 'korat_disaster_hyd_v1';
 
@@ -704,7 +772,7 @@
 
       if (savedExt) {
         extData = JSON.parse(savedExt);
-      } else {
+      } else if (typeof RAW_EXT !== 'undefined') {
         extData = RAW_EXT.map(r => ({
           id: r[0], code: r[1], station: r[2], zone: r[3],
           location: r[4], lat: r[5], lng: r[6], caretaker: r[7],
@@ -714,7 +782,7 @@
 
       if (savedHyd) {
         hydData = JSON.parse(savedHyd);
-      } else {
+      } else if (typeof RAW_HYD !== 'undefined') {
         hydData = RAW_HYD.map(r => ({
           id: r[0], code: r[1], type: r[2], org: r[3],
           subdistrict: r[4], district: r[5], province: r[6],
@@ -736,9 +804,8 @@
       let extCount = 0;
       let hydCount = 0;
 
-      // Render Fire Extinguishers
       extData.forEach(item => {
-        if (item.lat == null || item.lng == null) return;
+        if (item.lat == null || item.lng == null || isNaN(item.lat) || isNaN(item.lng)) return;
         const match = !keyword ||
           (item.code && item.code.toLowerCase().includes(keyword)) ||
           (item.location && item.location.toLowerCase().includes(keyword)) ||
@@ -753,9 +820,8 @@
         }
       });
 
-      // Render Fire Hydrants
       hydData.forEach(item => {
-        if (item.lat == null || item.lng == null) return;
+        if (item.lat == null || item.lng == null || isNaN(item.lat) || isNaN(item.lng)) return;
         const match = !keyword ||
           (item.code && item.code.toLowerCase().includes(keyword)) ||
           (item.type && item.type.toLowerCase().includes(keyword)) ||
@@ -792,7 +858,6 @@
       renderMarkers();
     }
 
-    // Modal Logic
     function openEditModal(type, id) {
       document.getElementById('recordType').value = type;
       document.getElementById('recordId').value = id;
@@ -1101,6 +1166,7 @@
     }
 
     // Boot Application
+    setPanelMinimized(localStorage.getItem(PANEL_MIN_KEY) === '1', false);
     loadInitialData();
     renderMarkers();
   </script>
