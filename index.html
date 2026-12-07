@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ระบบข้อมูลจัดการสาธารณภัย เทศบาลนครนครราชสีมา</title>
+
+  <!-- Google Fonts: Sarabun -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Leaflet MarkerCluster CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+  <style>
+    :root {
+      --primary: #b91c1c;
+      --primary-dark: #7f1d1d;
+      --accent: #ef4444;
+      --blue-hydrant: #dc2626;
+      --bg-glass: rgba(255, 255, 255, 0.96);
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      /* Fluid Typography ปรับขนาดอัตโนมัติตามอุปกรณ์ */
+      font-size: clamp(14px, 1.1vw + 10px, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Sarabun', sans-serif;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      color: var(--text-main);
+    }
+
+    /* Header Bar */
+    .app-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3.75rem;
+      background: linear-gradient(135deg, #991b1b 0%, #dc2626 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.25rem;
+      z-index: 1000;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .header-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .header-title h1 {
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .header-title span {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 400;
+      opacity: 0.9;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .btn-header {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.5rem;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .btn-header:hover {
+      background: rgba(255,255,255,0.3);
+    }
+
+    /* Map Container */
+    #map {
+      position: fixed;
+      top: 3.75rem;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+    }
+
+    /* Right Control Panel */
+    .right-panel {
+      position: fixed;
+      top: 4.75rem;
+      right: 1rem;
+      width: 21rem;
+      max-width: calc(100vw - 2rem);
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border-radius: 1rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      z-index: 900;
+      padding: 1rem;
+      transition: transform 0.3s ease;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header h2 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .toggle-btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .layer-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem;
+      border-radius: 0.75rem;
+      border: 2px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .layer-card.active {
+      border-color: var(--primary);
+      background: #fef2f2;
+    }
+
+    .layer-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .layer-icon {
+      width: 2.4rem;
+      height: 2.4rem;
+      border-radius: 0.6rem;
+      background: #fee2e2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .layer-text strong {
+      display: block;
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .layer-text small {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Switch Toggle */
+    .switch {
+      position: relative;
+      width: 2.75rem;
+      height: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: #cbd5e1;
+      border-radius: 999px;
+      transition: 0.25s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 1.15rem;
+      width: 1.15rem;
+      left: 0.18rem;
+      bottom: 0.18rem;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.25s;
+    }
+
+    input:checked + .slider {
+      background-color: var(--primary);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(1.22rem);
+    }
+
+    /* Search & Filter */
+    .search-box {
+      margin-top: 0.85rem;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 0.55rem 0.8rem;
+      border: 1px solid var(--border);
+      border-radius: 0.6rem;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .search-box input:focus {
+      border-color: var(--primary);
+    }
+
+    .panel-footer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+
+    .btn-sub {
+      padding: 0.5rem;
+      font-size: 0.82rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-main);
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .btn-sub:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-add:hover {
+      background: var(--primary-dark);
+    }
+
+    /* Mobile Panel Toggle Button */
+    .mobile-toggle-panel {
+      display: none;
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1rem;
+      z-index: 950;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0.75rem 1.1rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+    }
+
+    /* Modal Edit / Detail */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 30rem;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 1rem;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      padding: 1.35rem;
+      animation: popIn 0.2s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.95); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .modal-header h3 {
+      font-size: 1.15rem;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-close {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .form-group.full {
+      grid-column: span 2;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .form-group input, .form-group select, .form-group textarea {
+      padding: 0.55rem 0.7rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.6rem;
+      margin-top: 1.25rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-save {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      border-radius: 0.55rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-save:hover {
+      background: #15803d;
+    }
+
+    .btn-delete {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 0.6rem 1rem;
+      border-radius: 0.55rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: auto;
+    }
+
+    .btn-cancel {
+      background: #f1f5f9;
+      color: #475569;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 0.55rem;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    /* Custom Marker Wrapper */
+    .custom-svg-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45));
+      transition: transform 0.15s;
+    }
+    .custom-svg-marker:hover {
+      transform: scale(1.25);
+      z-index: 9999 !important;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 1.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1e293b;
+      color: #fff;
+      padding: 0.65rem 1.25rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      z-index: 3000;
+      opacity: 0;
+      transition: all 0.3s ease;
+    }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 768px) {
+      .right-panel {
+        top: auto;
+        bottom: 4.5rem;
+        right: 0.75rem;
+        left: 0.75rem;
+        width: auto;
+        max-width: none;
+      }
+      .right-panel.collapsed {
+        transform: translateY(130%);
+        pointer-events: none;
+      }
+      .mobile-toggle-panel {
+        display: block;
+      }
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+      .form-group.full {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-title">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+        <path d="M12 8v4M12 16h.01"/>
+      </svg>
+      <div>
+        <h1>ระบบข้อมูลจัดการสาธารณภัย เทศบาลนครนครราชสีมา</h1>
+        <span>งานป้องกันและบรรเทาสาธารณภัย • ระบบสารสนเทศภูมิศาสตร์ (GIS)</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-header" onclick="exportDataJSON()" title="ดาวน์โหลดข้อมูลที่อัปเดตแล้ว">
+        💾 ส่งออกข้อมูล
+      </button>
+      <button class="btn-header" onclick="resetDefaultData()" title="คืนค่าข้อมูลเริ่มต้น">
+        🔄 คืนค่าเริ่มต้น
+      </button>
+    </div>
+  </header>
+
+  <!-- Map -->
+  <div id="map"></div>
+
+  <!-- Right Control Panel -->
+  <aside class="right-panel" id="rightPanel">
+    <div class="panel-header">
+      <h2>ชั้นข้อมูลสาธารณภัย</h2>
+      <span id="totalVisibleBadge" style="font-size:0.78rem; background:#fee2e2; color:#991b1b; padding:0.15rem 0.5rem; border-radius:999px; font-weight:600;">กำลังโหลด...</span>
+    </div>
+
+    <div class="toggle-btn-group">
+      <!-- 2.1 ถังดับเพลิง -->
+      <div class="layer-card active" id="cardExt" onclick="toggleLayer('ext')">
+        <div class="layer-info">
+          <div class="layer-icon" id="iconPreviewExt"></div>
+          <div class="layer-text">
+            <strong>ถังดับเพลิง</strong>
+            <small id="countExt">0 จุดติดตั้ง</small>
+          </div>
+        </div>
+        <label class="switch" onclick="event.stopPropagation()">
+          <input type="checkbox" id="chkExt" checked onchange="toggleLayer('ext', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- 2.2 ท่อธารประปาดับเพลิง -->
+      <div class="layer-card active" id="cardHyd" onclick="toggleLayer('hyd')">
+        <div class="layer-info">
+          <div class="layer-icon" id="iconPreviewHyd"></div>
+          <div class="layer-text">
+            <strong>ท่อธารประปาดับเพลิง</strong>
+            <small id="countHyd">0 จุดติดตั้ง</small>
+          </div>
+        </div>
+        <label class="switch" onclick="event.stopPropagation()">
+          <input type="checkbox" id="chkHyd" checked onchange="toggleLayer('hyd', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="🔍 ค้นหารหัสถัง, สถานที่, ผู้รับผิดชอบ..." oninput="renderMarkers()">
+    </div>
+
+    <div class="panel-footer-actions">
+      <button class="btn-sub btn-add" onclick="openAddModal('ext')">+ เพิ่มถังดับเพลิง</button>
+      <button class="btn-sub btn-add" onclick="openAddModal('hyd')">+ เพิ่มหัวดับเพลิง</button>
+    </div>
+  </aside>
+
+  <!-- Mobile Toggle Button -->
+  <button class="mobile-toggle-panel" onclick="document.getElementById('rightPanel').classList.toggle('collapsed')">
+    ☰ เมนูชั้นข้อมูล
+  </button>
+
+  <!-- Edit / Add Modal -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">รายละเอียดข้อมูล</h3>
+        <button class="btn-close" onclick="closeModal()">&times;</button>
+      </div>
+      <form id="editForm" onsubmit="saveRecord(event)">
+        <input type="hidden" id="recordType">
+        <input type="hidden" id="recordId">
+        <div class="form-grid" id="formFieldsContainer"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn-delete" id="btnDeleteRecord" onclick="deleteRecord()">ลบจุดนี้</button>
+          <button type="button" class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+          <button type="submit" class="btn-save">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">บันทึกข้อมูลเรียบร้อยแล้ว</div>
+
+  <!-- Scripts -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="data.js"></script>
+
+  <script>
+    // SVG Icons (รูปถังดับเพลิงสีแดง และ Fire Hydrant สีแดง)
+    const SVG_EXTINGUISHER = `
+      <svg width="28" height="28" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="16" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+        <rect x="13" y="13" width="10" height="15" rx="3" fill="#dc2626"/>
+        <rect x="15" y="9" width="6" height="4" rx="1" fill="#991b1b"/>
+        <path d="M18 9V7H23M15 8L11 11V16" stroke="#1e293b" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <rect x="14.5" y="17" width="7" height="5" rx="1" fill="#fef2f2"/>
+      </svg>`;
+
+    const SVG_HYDRANT = `
+      <svg width="28" height="28" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="18" cy="18" r="16" fill="#ffffff" stroke="#b91c1c" stroke-width="2.5"/>
+        <path d="M13 14h10v12H13z" fill="#dc2626"/>
+        <path d="M12 14c0-3.5 2.7-6 6-6s6 2.5 6 6H12z" fill="#ef4444"/>
+        <rect x="16.5" y="5.5" width="3" height="2.5" rx="0.5" fill="#991b1b"/>
+        <rect x="9.5" y="17" width="3.5" height="4" rx="1" fill="#991b1b"/>
+        <rect x="23" y="17" width="3.5" height="4" rx="1" fill="#991b1b"/>
+        <rect x="11" y="26" width="14" height="3" rx="1" fill="#991b1b"/>
+      </svg>`;
+
+    document.getElementById('iconPreviewExt').innerHTML = SVG_EXTINGUISHER;
+    document.getElementById('iconPreviewHyd').innerHTML = SVG_HYDRANT;
+
+    // Initialize Map Centered at Nakhon Ratchasima Municipality
+    const map = L.map('map', {
+      center: [14.9750, 102.0980],
+      zoom: 14,
+      zoomControl: false
+    });
+
+    L.control.zoom({ position: 'topleft' }).addTo(map);
+
+    // Base Map Layers
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      maxZoom: 19,
+      attribution: '&copy; Esri Satellite'
+    });
+
+    L.control.layers({
+      "แผนที่ถนน (ปกติ)": osmLayer,
+      "ภาพถ่ายดาวเทียม": satelliteLayer
+    }, null, { position: 'topleft' }).addTo(map);
+
+    // Custom Leaflet Icons
+    const extIcon = L.divIcon({
+      html: `<div class="custom-svg-marker">${SVG_EXTINGUISHER}</div>`,
+      className: '',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+
+    const hydIcon = L.divIcon({
+      html: `<div class="custom-svg-marker">${SVG_HYDRANT}</div>`,
+      className: '',
+      iconSize: [28, 28],
+      iconAnchor: [14, 14]
+    });
+
+    // Layer Groups (ใช้ Cluster เพื่อความลื่นไหลเมื่อมีจุดจำนวนมาก)
+    const extCluster = L.markerClusterGroup({ maxClusterRadius: 35, disableClusteringAtZoom: 16 });
+    const hydCluster = L.markerClusterGroup({ maxClusterRadius: 35, disableClusteringAtZoom: 16 });
+    map.addLayer(extCluster);
+    map.addLayer(hydCluster);
+
+    // State Management with LocalStorage
+    const STORAGE_KEY_EXT = 'korat_disaster_ext_v1';
+    const STORAGE_KEY_HYD = 'korat_disaster_hyd_v1';
+
+    let extData = [];
+    let hydData = [];
+    let showExt = true;
+    let showHyd = true;
+
+    function loadInitialData() {
+      const savedExt = localStorage.getItem(STORAGE_KEY_EXT);
+      const savedHyd = localStorage.getItem(STORAGE_KEY_HYD);
+
+      if (savedExt) {
+        extData = JSON.parse(savedExt);
+      } else {
+        extData = RAW_EXT.map(r => ({
+          id: r[0], code: r[1], station: r[2], zone: r[3],
+          location: r[4], lat: r[5], lng: r[6], caretaker: r[7],
+          phone: r[8], status: r[9] || 'พร้อมใช้งาน'
+        }));
+      }
+
+      if (savedHyd) {
+        hydData = JSON.parse(savedHyd);
+      } else {
+        hydData = RAW_HYD.map(r => ({
+          id: r[0], code: r[1], type: r[2], org: r[3],
+          subdistrict: r[4], district: r[5], province: r[6],
+          lat: r[7], lng: r[8], status: r[9] || 'พร้อมใช้งาน'
+        }));
+      }
+    }
+
+    function persistData() {
+      localStorage.setItem(STORAGE_KEY_EXT, JSON.stringify(extData));
+      localStorage.setItem(STORAGE_KEY_HYD, JSON.stringify(hydData));
+    }
+
+    function renderMarkers() {
+      extCluster.clearLayers();
+      hydCluster.clearLayers();
+
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      let extCount = 0;
+      let hydCount = 0;
+
+      // Render Fire Extinguishers
+      extData.forEach(item => {
+        if (item.lat == null || item.lng == null) return;
+        const match = !keyword ||
+          (item.code && item.code.toLowerCase().includes(keyword)) ||
+          (item.location && item.location.toLowerCase().includes(keyword)) ||
+          (item.station && item.station.toLowerCase().includes(keyword)) ||
+          (item.caretaker && item.caretaker.toLowerCase().includes(keyword));
+
+        if (match) {
+          extCount++;
+          const marker = L.marker([item.lat, item.lng], { icon: extIcon });
+          marker.on('click', () => openEditModal('ext', item.id));
+          extCluster.addLayer(marker);
+        }
+      });
+
+      // Render Fire Hydrants
+      hydData.forEach(item => {
+        if (item.lat == null || item.lng == null) return;
+        const match = !keyword ||
+          (item.code && item.code.toLowerCase().includes(keyword)) ||
+          (item.type && item.type.toLowerCase().includes(keyword)) ||
+          (item.subdistrict && item.subdistrict.toLowerCase().includes(keyword)) ||
+          (item.org && item.org.toLowerCase().includes(keyword));
+
+        if (match) {
+          hydCount++;
+          const marker = L.marker([item.lat, item.lng], { icon: hydIcon });
+          marker.on('click', () => openEditModal('hyd', item.id));
+          hydCluster.addLayer(marker);
+        }
+      });
+
+      document.getElementById('countExt').textContent = `แสดง ${extCount} จุด (ทั้งหมด ${extData.length} รายการ)`;
+      document.getElementById('countHyd').textContent = `แสดง ${hydCount} จุดติดตั้ง`;
+
+      const totalShown = (showExt ? extCount : 0) + (showHyd ? hydCount : 0);
+      document.getElementById('totalVisibleBadge').textContent = `แสดงผล ${totalShown} จุด`;
+    }
+
+    function toggleLayer(type, forceState) {
+      if (type === 'ext') {
+        showExt = typeof forceState === 'boolean' ? forceState : !showExt;
+        document.getElementById('chkExt').checked = showExt;
+        document.getElementById('cardExt').classList.toggle('active', showExt);
+        if (showExt) map.addLayer(extCluster); else map.removeLayer(extCluster);
+      } else if (type === 'hyd') {
+        showHyd = typeof forceState === 'boolean' ? forceState : !showHyd;
+        document.getElementById('chkHyd').checked = showHyd;
+        document.getElementById('cardHyd').classList.toggle('active', showHyd);
+        if (showHyd) map.addLayer(hydCluster); else map.removeLayer(hydCluster);
+      }
+      renderMarkers();
+    }
+
+    // Modal Logic
+    function openEditModal(type, id) {
+      document.getElementById('recordType').value = type;
+      document.getElementById('recordId').value = id;
+      document.getElementById('btnDeleteRecord').style.display = 'block';
+
+      const container = document.getElementById('formFieldsContainer');
+      if (type === 'ext') {
+        const item = extData.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('modalTitle').innerHTML = `${SVG_EXTINGUISHER} ข้อมูลถังดับเพลิง (${item.code})`;
+        container.innerHTML = `
+          <div class="form-group">
+            <label>รหัสถัง</label>
+            <input type="text" id="f_code" value="${escapeHtml(item.code)}" required>
+          </div>
+          <div class="form-group">
+            <label>สถานีดับเพลิง</label>
+            <input type="text" id="f_station" value="${escapeHtml(item.station)}">
+          </div>
+          <div class="form-group">
+            <label>เขต</label>
+            <input type="number" id="f_zone" value="${item.zone || 1}">
+          </div>
+          <div class="form-group">
+            <label>สถานะอุปกรณ์</label>
+            <select id="f_status">
+              <option value="พร้อมใช้งาน" ${item.status === 'พร้อมใช้งาน' ? 'selected' : ''}>พร้อมใช้งาน</option>
+              <option value="ต้องตรวจสอบ/เติมน้ำยา" ${item.status === 'ต้องตรวจสอบ/เติมน้ำยา' ? 'selected' : ''}>ต้องตรวจสอบ/เติมน้ำยา</option>
+              <option value="ชำรุด" ${item.status === 'ชำรุด' ? 'selected' : ''}>ชำรุด</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>สถานที่ติดตั้ง / ชุมชน</label>
+            <input type="text" id="f_location" value="${escapeHtml(item.location)}" required>
+          </div>
+          <div class="form-group">
+            <label>ผู้รับผิดชอบ</label>
+            <input type="text" id="f_caretaker" value="${escapeHtml(item.caretaker)}">
+          </div>
+          <div class="form-group">
+            <label>เบอร์โทรศัพท์</label>
+            <input type="text" id="f_phone" value="${escapeHtml(item.phone)}">
+          </div>
+          <div class="form-group">
+            <label>ละติจูด (Latitude)</label>
+            <input type="number" step="any" id="f_lat" value="${item.lat}" required>
+          </div>
+          <div class="form-group">
+            <label>ลองจิจูด (Longitude)</label>
+            <input type="number" step="any" id="f_lng" value="${item.lng}" required>
+          </div>
+        `;
+      } else {
+        const item = hydData.find(x => x.id === id);
+        if (!item) return;
+        document.getElementById('modalTitle').innerHTML = `${SVG_HYDRANT} ข้อมูลท่อธารประปาดับเพลิง (${item.code})`;
+        container.innerHTML = `
+          <div class="form-group">
+            <label>รหัสหัวดับเพลิง</label>
+            <input type="text" id="f_code" value="${escapeHtml(item.code)}" required>
+          </div>
+          <div class="form-group">
+            <label>ประเภทหัวจ่าย</label>
+            <input type="text" id="f_type" value="${escapeHtml(item.type)}">
+          </div>
+          <div class="form-group">
+            <label>หน่วยงานรับผิดชอบ</label>
+            <input type="text" id="f_org" value="${escapeHtml(item.org)}">
+          </div>
+          <div class="form-group">
+            <label>สถานะแรงดันน้ำ/หัวจ่าย</label>
+            <select id="f_status">
+              <option value="พร้อมใช้งาน" ${item.status === 'พร้อมใช้งาน' ? 'selected' : ''}>พร้อมใช้งาน</option>
+              <option value="แรงดันน้ำต่ำ" ${item.status === 'แรงดันน้ำต่ำ' ? 'selected' : ''}>แรงดันน้ำต่ำ</option>
+              <option value="ชำรุด/รอซ่อม" ${item.status === 'ชำรุด/รอซ่อม' ? 'selected' : ''}>ชำรุด/รอซ่อม</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>ตำบล</label>
+            <input type="text" id="f_subdistrict" value="${escapeHtml(item.subdistrict)}">
+          </div>
+          <div class="form-group">
+            <label>อำเภอ</label>
+            <input type="text" id="f_district" value="${escapeHtml(item.district)}">
+          </div>
+          <div class="form-group">
+            <label>ละติจูด (Latitude)</label>
+            <input type="number" step="any" id="f_lat" value="${item.lat}" required>
+          </div>
+          <div class="form-group">
+            <label>ลองจิจูด (Longitude)</label>
+            <input type="number" step="any" id="f_lng" value="${item.lng}" required>
+          </div>
+        `;
+      }
+
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function openAddModal(type) {
+      const center = map.getCenter();
+      document.getElementById('recordType').value = type;
+      document.getElementById('recordId').value = 'NEW';
+      document.getElementById('btnDeleteRecord').style.display = 'none';
+
+      const container = document.getElementById('formFieldsContainer');
+      if (type === 'ext') {
+        document.getElementById('modalTitle').innerHTML = `${SVG_EXTINGUISHER} เพิ่มจุดติดตั้งถังดับเพลิงใหม่`;
+        container.innerHTML = `
+          <div class="form-group">
+            <label>รหัสถัง</label>
+            <input type="text" id="f_code" placeholder="เช่น 001/2569" required>
+          </div>
+          <div class="form-group">
+            <label>สถานีดับเพลิง</label>
+            <input type="text" id="f_station" value="ส.ดพ.จอมสุรางค์">
+          </div>
+          <div class="form-group">
+            <label>เขต</label>
+            <input type="number" id="f_zone" value="1">
+          </div>
+          <div class="form-group">
+            <label>สถานะอุปกรณ์</label>
+            <select id="f_status">
+              <option value="พร้อมใช้งาน">พร้อมใช้งาน</option>
+              <option value="ต้องตรวจสอบ/เติมน้ำยา">ต้องตรวจสอบ/เติมน้ำยา</option>
+              <option value="ชำรุด">ชำรุด</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>สถานที่ติดตั้ง / ชุมชน</label>
+            <input type="text" id="f_location" placeholder="ระบุชื่อชุมชนหรือสถานที่" required>
+          </div>
+          <div class="form-group">
+            <label>ผู้รับผิดชอบ</label>
+            <input type="text" id="f_caretaker" placeholder="ชื่อ-นามสกุล">
+          </div>
+          <div class="form-group">
+            <label>เบอร์โทรศัพท์</label>
+            <input type="text" id="f_phone" placeholder="08X-XXX-XXXX">
+          </div>
+          <div class="form-group">
+            <label>ละติจูด (Latitude)</label>
+            <input type="number" step="any" id="f_lat" value="${center.lat.toFixed(6)}" required>
+          </div>
+          <div class="form-group">
+            <label>ลองจิจูด (Longitude)</label>
+            <input type="number" step="any" id="f_lng" value="${center.lng.toFixed(6)}" required>
+          </div>
+        `;
+      } else {
+        const nextNum = hydData.length + 1;
+        document.getElementById('modalTitle').innerHTML = `${SVG_HYDRANT} เพิ่มท่อธารประปาดับเพลิงใหม่`;
+        container.innerHTML = `
+          <div class="form-group">
+            <label>รหัสหัวดับเพลิง</label>
+            <input type="text" id="f_code" value="FH-${String(nextNum).padStart(3, '0')}" required>
+          </div>
+          <div class="form-group">
+            <label>ประเภทหัวจ่าย</label>
+            <input type="text" id="f_type" value="แบบเกลียว">
+          </div>
+          <div class="form-group">
+            <label>หน่วยงานรับผิดชอบ</label>
+            <input type="text" id="f_org" value="ทน.นครราชสีมา">
+          </div>
+          <div class="form-group">
+            <label>สถานะแรงดันน้ำ/หัวจ่าย</label>
+            <select id="f_status">
+              <option value="พร้อมใช้งาน">พร้อมใช้งาน</option>
+              <option value="แรงดันน้ำต่ำ">แรงดันน้ำต่ำ</option>
+              <option value="ชำรุด/รอซ่อม">ชำรุด/รอซ่อม</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>ตำบล</label>
+            <input type="text" id="f_subdistrict" value="ในเมือง">
+          </div>
+          <div class="form-group">
+            <label>อำเภอ</label>
+            <input type="text" id="f_district" value="เมืองนครราชสีมา">
+          </div>
+          <div class="form-group">
+            <label>ละติจูด (Latitude)</label>
+            <input type="number" step="any" id="f_lat" value="${center.lat.toFixed(6)}" required>
+          </div>
+          <div class="form-group">
+            <label>ลองจิจูด (Longitude)</label>
+            <input type="number" step="any" id="f_lng" value="${center.lng.toFixed(6)}" required>
+          </div>
+        `;
+      }
+
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function saveRecord(e) {
+      e.preventDefault();
+      const type = document.getElementById('recordType').value;
+      const idVal = document.getElementById('recordId').value;
+
+      if (type === 'ext') {
+        const updatedObj = {
+          code: document.getElementById('f_code').value.trim(),
+          station: document.getElementById('f_station').value.trim(),
+          zone: parseInt(document.getElementById('f_zone').value) || 1,
+          status: document.getElementById('f_status').value,
+          location: document.getElementById('f_location').value.trim(),
+          caretaker: document.getElementById('f_caretaker').value.trim(),
+          phone: document.getElementById('f_phone').value.trim(),
+          lat: parseFloat(document.getElementById('f_lat').value),
+          lng: parseFloat(document.getElementById('f_lng').value)
+        };
+
+        if (idVal === 'NEW') {
+          const newId = extData.length ? Math.max(...extData.map(x => x.id)) + 1 : 1;
+          extData.push({ id: newId, ...updatedObj });
+        } else {
+          const idx = extData.findIndex(x => x.id === parseInt(idVal));
+          if (idx > -1) extData[idx] = { ...extData[idx], ...updatedObj };
+        }
+      } else {
+        const updatedObj = {
+          code: document.getElementById('f_code').value.trim(),
+          type: document.getElementById('f_type').value.trim(),
+          org: document.getElementById('f_org').value.trim(),
+          status: document.getElementById('f_status').value,
+          subdistrict: document.getElementById('f_subdistrict').value.trim(),
+          district: document.getElementById('f_district').value.trim(),
+          province: 'นครราชสีมา',
+          lat: parseFloat(document.getElementById('f_lat').value),
+          lng: parseFloat(document.getElementById('f_lng').value)
+        };
+
+        if (idVal === 'NEW') {
+          const newId = hydData.length ? Math.max(...hydData.map(x => x.id)) + 1 : 1;
+          hydData.push({ id: newId, ...updatedObj });
+        } else {
+          const idx = hydData.findIndex(x => x.id === parseInt(idVal));
+          if (idx > -1) hydData[idx] = { ...hydData[idx], ...updatedObj };
+        }
+      }
+
+      persistData();
+      renderMarkers();
+      closeModal();
+      showToast('✅ บันทึกข้อมูลเรียบร้อยแล้ว');
+    }
+
+    function deleteRecord() {
+      if (!confirm('ยืนยันการลบข้อมูลจุดติดตั้งนี้ใช่หรือไม่?')) return;
+      const type = document.getElementById('recordType').value;
+      const id = parseInt(document.getElementById('recordId').value);
+
+      if (type === 'ext') {
+        extData = extData.filter(x => x.id !== id);
+      } else {
+        hydData = hydData.filter(x => x.id !== id);
+      }
+
+      persistData();
+      renderMarkers();
+      closeModal();
+      showToast('🗑️ ลบข้อมูลเรียบร้อยแล้ว');
+    }
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    function resetDefaultData() {
+      if (!confirm('ต้องการล้างข้อมูลที่แก้ไขและคืนค่ากลับเป็นข้อมูลตั้งต้นจากระบบใช่หรือไม่?')) return;
+      localStorage.removeItem(STORAGE_KEY_EXT);
+      localStorage.removeItem(STORAGE_KEY_HYD);
+      loadInitialData();
+      renderMarkers();
+      showToast('🔄 คืนค่าข้อมูลเริ่มต้นเรียบร้อย');
+    }
+
+    function exportDataJSON() {
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        fireExtinguishers: extData,
+        fireHydrants: hydData
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `korat_disaster_data_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('💾 ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Boot Application
+    loadInitialData();
+    renderMarkers();
+  </script>
+</body>
+</html>
